@@ -380,7 +380,7 @@ tools/make_tree.py               submodule + overlay + patch -> build/tree
 tools/minimap_gen.py             the map screen's rules, read from the game's source at build time
 tools/ui_assets.py               the bottom screen's pictures and strings -> overlay/.../3ds/ui_assets.h (committed)
 tools/cia_assets.py              the icon, the banner and its sound -> overlay/port/whole/3ds/cia/ (committed)
-tools/fetch_fonts.sh             the Noto Serif JP and SC faces those two draw with (only needed to change them)
+tools/fetch_fonts.sh             the Noto Serif JP and Noto Sans SC faces those two draw with (only needed to change them)
 ```
 
 `tools/build.sh` makes `build/tree` first; to change the port, edit the tree, then carry the change back into
