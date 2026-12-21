@@ -13950,16 +13950,6 @@ index 506e86961..f21f87c6a 100644
 @@ -57 +75,0 @@ extern "C" void yz2Decode_Decode(void* ctx, void* dst, u32 size, void* in)
 -    re4_formats_timed("yz2 stream", size, re4_formats_now_ns() - t0, "unpack");
 
-diff --git a/src/game/event.cpp b/src/game/event.cpp
-index a669acb..0e04029 100644
---- a/src/game/event.cpp
-+++ b/src/game/event.cpp
-@@ -1854 +1854 @@ void Event::ExecActBtn()
--// -1 ends the current one. Suppressed in Japanese (language 1).
-+// -1 ends the current one. US CN: enabled for English too.
-@@ -1859 +1859 @@ void Event::MesSet(int noMes, int timer, int px, int py)
--    if (pSys->language != 1) {
-+    if (true) {
 diff --git a/src/game/mes.cpp b/src/game/mes.cpp
 index 450c158..e02c40e 100644
 --- a/src/game/mes.cpp

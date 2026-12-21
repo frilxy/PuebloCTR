@@ -1,0 +1,7 @@
+# US CN: the foreign US CN discs have Chinese event subtitles for English (language 1).
+# Event::MesSet must not suppress them as the retail debug build does. Applied after 0132.
+--- a/src/game/event.cpp
++++ b/src/game/event.cpp
+@@ -1870 +1870 @@ void Event::MesSet(int noMes, int timer, int px, int py)
+-    if (pSys->language != (re4_disc_retail_eu() ? 2 : 1)) {
++    if (true) {
