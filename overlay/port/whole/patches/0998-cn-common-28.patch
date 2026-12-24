@@ -1,0 +1,89 @@
+--- a/src/game/mes.cpp
++++ b/src/game/mes.cpp
+@@ -217,9 +217,6 @@
+     t = m_mTex;
+     m_char_w = char_w;
+     m_char_h = char_h;
+-    // The US CN font data is 23 px; the global cell size keeps every slot aligned with it.
+-    m_char_w = 23;
+-    m_char_h = 23;
+     m_tex_w = t->pTex->width;
+     m_tex_h = t->pTex->height;
+ }
+@@ -311,15 +308,15 @@
+             { 0x16, 0x15, 0x00, 0x01, 0x00, 0x13 },
+         },
+         {
+-            { 0x17, 0x17, -3, -1, 0x00, 0x19 },
+-            { 0x17, 0x17, 0x00, -3, 0x00, 0x19 },
+-            { 0x12, 0x12, -1, -1, 0x00, 0x15 },
+-            { 0x15, 0x15, 0x00, 0x00, 0x00, 0x17 },
+-            { 0x17, 0x17, 0x00, -3, 0x00, 0x19 },
++            { 0x19, 0x1B, 0x00, 0x01, 0x00, 0x1B },
++            { 0x1A, 0x1C, 0x00, 0x01, 0x00, 0x16 },
++            { 0x16, 0x18, 0x00, 0x01, 0x00, 0x18 },
++            { 0x16, 0x16, 0x00, 0x00, 0x00, 0x16 },
++            { 0x18, 0x15, 0x00, 0x00, 0x00, 0x19 },
+             { 0x17, 0x17, 0x00, 0x00, 0x00, 0x1C },
+-            { 0x10, 0x10, -1, -1, 0x00, 0x00 },
+-            { 0x14, 0x14, -1, -1, 0x00, 0x17 },
+-            { 0x14, 0x14, -1, -1, 0x00, 0x17 },
++            { 0x11, 0x13, 0x00, 0x00, 0x00, 0x00 },
++            { 0x16, 0x17, 0x00, 0x01, 0x00, 0x16 },
++            { 0x16, 0x15, 0x00, 0x01, 0x00, 0x13 },
+         },
+     };
+     static s8* p_layout;
+@@ -472,7 +469,7 @@
+     if (pSys->language == 0) {
+         loadFont(0x1C, 0x1C, "Font/common_j.fnt", 0);
+     } else {
+-        loadFont(0x17, 0x17, "Font/common_p.fnt", 0);
++        loadFont(0x1C, 0x1C, "Font/common_p.fnt", 0);
+     }
+ }
+ 
+@@ -482,7 +479,7 @@
+     if (pSys->language == 0) {
+         loadFont(0x14, 0x14, "Font/system_j.fnt", 1);
+     } else {
+-        setupFont(0x17, 0x17, (u8*) m_font_addr[0], 1);
++        setupFont(0x1C, 0x1C, (u8*) m_font_addr[0], 1);
+     }
+ }
+ 
+@@ -1060,9 +1057,9 @@
+     s16 y = q->py;
+     u8 w = q->width;
+     u8 h = q->height;
+-    FONT_TEX* t = &font->m_mTex[0];
++    FONT_TEX* t;
+     s16 cw;
+-    int cols, rows;
++    int cols, rows, per, page, glyph;
+     s16 u, v;
+     s16 x1, y1;
+     u8 cellW, cellH;
+@@ -1073,11 +1070,17 @@
+     cw = r - l;
+     cellH = font->m_char_h;
+     rows = font->m_tex_h / cellH;
+-    u = (q->mes % cols) * cellW;
+-    v = (q->mes / cols) * cellH;
+-    while (v >= rows * cellW) {
+-        v -= rows * cellH;
+-    }
++    per = cols * rows;
++    page = q->mes / per;
++    if (page > 1) {
++        page = 1;
++    }
++    glyph = q->mes - page * per;
++    t = &font->m_mTex[page];
++    texW = (f32) t->pTex->width;
++    texH = (f32) t->pTex->height;
++    u = (glyph % cols) * cellW;
++    v = (glyph / cols) * cellH;
+     fog.r = fog.g = fog.b = fog.a = 0;
+     GXSetFog(0, 0.0f, 0.0f, ZNEAR, ZFAR, fog);
+     setAttribute(t);
