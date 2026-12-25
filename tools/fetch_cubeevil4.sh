@@ -2,7 +2,7 @@
 # PuebloCTR: CubeEvil4 into external/CubeEvil4 at the commit in patches/BASE, without the submodule machinery (CI, or a
 # copy of the repository downloaded as an archive):
 #   tools/fetch_cubeevil4.sh [--port-only]
-# --port-only: only port/ (enough for PuebloPrep; macOS and Windows file systems cannot hold CubeEvil4's src/Tools and
+# --port-only: port/ and src/game/ for the Chinese message patch (enough for PuebloPrep; macOS and Windows file systems cannot hold CubeEvil4's src/Tools and
 # src/tools side by side). A git clone of this repository can use `git submodule update --init` instead.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -13,7 +13,7 @@ if [ ! -e "$D/.git" ]; then
   rm -rf "$D"
   if [ "${1:-}" = "--port-only" ]; then
     git clone -q --filter=blob:none --no-checkout --sparse "$URL" "$D"
-    git -C "$D" sparse-checkout set port
+    git -C "$D" sparse-checkout set port src/game
   else
     git clone -q --filter=blob:none --no-checkout "$URL" "$D"
   fi
