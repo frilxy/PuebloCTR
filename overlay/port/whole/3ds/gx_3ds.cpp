@@ -910,7 +910,9 @@ void finishTexture(Texture* tex, const u8* texels)
     tex->vram = nullptr;
     tex->biased = false;
     tex->mipNear = false;
-    memcpy(tex->tex.data, texels, tex->bytes);
+    if (tex->tex.data != texels) {
+        memcpy(tex->tex.data, texels, tex->bytes);
+    }
     C3D_TexFlush(&tex->tex);
     C3D_TexSetFilter(&tex->tex, GPU_LINEAR, GPU_LINEAR);
     if (gMipmaps) {
@@ -1503,6 +1505,47 @@ bool decodeReduced(const Re4GxTexture* t, const uint8_t* data, const uint8_t* tl
     return true;
 }
 
+// Chinese common.fnt: 44 x 43 cells. Build directly in linear memory, without
+// the 512-square staging buffer or full-size RGBA copies. Keep GX UVs by
+// interpolating 992 rows to 1024, matching the regular PICA conversion.
+Texture* makeChineseFont(const u8* data, const u8* tlut)
+{
+    u32 grey[16], alpha[16];
+    for (unsigned i = 0; i < 16; ++i) {
+        const u32 v = (tlut[2*i] << 8) | tlut[2*i+1];
+        grey[i] = (v & 0x8000) ? ((v >> 10) & 31) * 255 / 31 : ((v >> 8) & 15) * 17;
+        alpha[i] = (v & 0x8000) ? 255 : (v >> 12) * 255 / 7;
+    }
+    Texture* tex = new Texture;
+    tex->lastFrame = gFrameNo;
+    if (!initTexture(tex, re4pica::kLa4, 1024, 1024, false)) {
+        delete tex;
+        re4_log("CN font: falling back to standard texture size");
+        return nullptr;
+    }
+    u8* dst = static_cast<u8*>(tex->tex.data);
+    auto index = [data](u32 x, u32 y) {
+        const u8 pair = data[(y >> 3) * 4096 + (x >> 3) * 32 + (y & 7) * 4 + ((x & 7) >> 1)];
+        return (x & 1) ? pair & 15 : pair >> 4;
+    };
+    const u32 spread[8] = {0, 1, 4, 5, 16, 17, 20, 21};
+    for (u32 y = 0; y < 1024; ++y) {
+        const int at = (int)((2*y + 1)*124) - 128;
+        const u32 a = at < 0 ? 0 : at >> 8, b = a < 991 ? a+1 : a;
+        const u32 f = at < 0 ? 0 : at & 255;
+        const u32 row = ((1023-y) >> 3) * 8192 + 2*spread[7-(y & 7)];
+        for (u32 x = 0; x < 1024; ++x) {
+            const int i = index(x, a), j = index(x, b);
+            const u32 l = (grey[i]*(256-f) + grey[j]*f + 128) >> 8;
+            const u32 o = (alpha[i]*(256-f) + alpha[j]*f + 128) >> 8;
+            dst[row + (x >> 3)*64 + spread[x & 7]] = (u8)((l & 240) | (o >> 4));
+        }
+    }
+    finishTexture(tex, dst);
+    re4_log("CN font: 1024x992 C4 -> 1024x1024 LA4");
+    return tex;
+}
+
 Texture* makeTexture(const Re4GxTexture* t, const uint8_t* data, const uint8_t* tlut, uint32_t entries)
 {
     // (pica_texture.cpp, stage 5.7a: the conversion the host tool for the pack makes as well)
@@ -1905,7 +1948,11 @@ void texture(const Re4GxTexture* t, const uint8_t* data, const uint8_t* tlut, ui
     if (data == re4_movie_3ds_mark && movieTexture(t->map)) {
         return;  // (stage 6.1)
     }
-    const u64 key = (u64) t->keyHi << 32 | t->keyLo;
+    const bool chineseFont = t->format == re4gx::kTexC4 && t->width == 1024 && t->height == 992 &&
+                             t->dataBytes >= 1024 * 992 / 2 && tlut && entries >= 16 &&
+                             ((t->tlut >> 10) & 3) == re4gx::kTlutRGB5A3;
+    // Separate from the reduced copy that could have been preloaded.
+    const u64 key = (((u64)t->keyHi << 32) | t->keyLo) ^ (chineseFont ? 0x434E464F4E540001ULL : 0ULL);
     auto it = gTextures.find(key);
     if (it != gTextures.end()) {
         gMaps[t->map] = it->second;
@@ -1930,12 +1977,13 @@ void texture(const Re4GxTexture* t, const uint8_t* data, const uint8_t* tlut, ui
     // (in the pack in a format made here: known without its index's block read from the SD card)
     const bool here = pakUsable() && std::binary_search(gPakHere.begin(), gPakHere.end(), pakFold(key));
     gPakHereHits += here;
-    const re4pica::PakEntry* packed = here ? nullptr : inPak(key);
-    if (!packed && !here) {
+    const re4pica::PakEntry* packed = (here || chineseFont) ? nullptr : inPak(key);
+    if (!packed && !here && !chineseFont) {
         dumpMiss(t, data, tlut, entries);
     }
     try {
-        tex = packed && (gPakFormats >> packed->pack & 1) ? loadPacked(*packed) : nullptr;
+        tex = chineseFont ? makeChineseFont(data, tlut) :
+              packed && (gPakFormats >> packed->pack & 1) ? loadPacked(*packed) : nullptr;
         tex = tex ? tex : makeTexture(t, data, tlut, entries);
     } catch (const std::bad_alloc&) {
         // the C heap without room for the decoded texels (stage 6.2: the radio's screen, r100-3ds-live3.log): its
