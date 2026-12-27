@@ -1,7 +1,7 @@
 // Stage 9 (2026-11-08, the project owner's wish: "the bottom screen looks like Minecraft - it's a horror game"; their choice of
 // the mockups: "B - the dark"): the game's bottom screen drawn from pictures made on the Mac (3ds/ui_assets.h by
 // tools/ui_assets.py): the background by one copy, the text as coverage blended in its colour (every string
-// in en fr de es it ja - Noto Serif JP, one face for all; chs - Noto Sans SC; ru until R0 2026-11-12), the numbers by glyphs, the heartbeats coloured by the life.
+// in en fr de es it ja - Noto Serif JP, one face for all; ru until R0 2026-11-12), the numbers by glyphs, the heartbeats coloured by the life.
 // By the panel's thread (settings_3ds.cpp drawGame -> re4_ui_game; the CPU, no GPU), into its picture of the screen.
 //
 // The language: RE4_3DS_LANG=en|fr|de|es|it|ja, else the game's own (pSys->language, runtime/cheats.cpp hudSample:
